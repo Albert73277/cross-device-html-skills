@@ -1,0 +1,15 @@
+# OS junk
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Local scratch from the resilient-chunked-delivery workflow
+_wip/
+
+# Logs and temp files
+*.log
+*.tmp
+
+# Editor settings
+.vscode/
+.idea/
