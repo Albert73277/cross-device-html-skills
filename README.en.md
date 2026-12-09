@@ -1,5 +1,8 @@
 # cross-device-html-skills
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/Albert73277/cross-device-html-skills?color=blue)](https://github.com/Albert73277/cross-device-html-skills/releases)
+
 English | [简体中文](README.md)
 
 Two battle-tested **Claude Code / Agent Skills** packages for one of the hardest delivery combinations: **long documents + single-file offline HTML that must work across devices**.

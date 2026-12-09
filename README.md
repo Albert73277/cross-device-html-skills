@@ -1,5 +1,8 @@
 # cross-device-html-skills
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/Albert73277/cross-device-html-skills?color=blue)](https://github.com/Albert73277/cross-device-html-skills/releases)
+
 [English](README.en.md) | 简体中文
 
 两个面向 **Claude Code / Agent Skills** 的实战技能包，专门解决「长文档 + 跨设备离线 HTML」交付中最高频的两类失败：

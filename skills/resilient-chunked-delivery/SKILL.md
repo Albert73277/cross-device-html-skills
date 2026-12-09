@@ -1,6 +1,6 @@
 ---
 name: resilient-chunked-delivery
-description: "长任务防超时与断点续传交付协议：当任务涉及生成超长单文件交付物（>300行HTML/离线手册/长篇报告/带Base64嵌图或SVG图解）、多章节内容编译、批量素材抓取与压缩处理，或预计耗时较长、存在服务端超时/会话中断/上下文压缩风险时自动启用。强制执行项目内早落盘、单模块串行分块写入、检查点契约、确定性脚本拼装与自动核验清理。简单问答、局部小改或单次短脚本不启用。"
+description: "Use when generating very long single-file deliverables (>300-line HTML, offline handbooks, long illustrated reports with Base64 images or SVG diagrams), compiling multi-chapter content, or batch-fetching and compressing assets, or when a long-running task risks server timeout, dropped streams, session interruption, or context compaction. Enforces early on-disk checkpoints, serial chunked writes, deterministic assembly, and verification/cleanup. 长任务防超时与断点续传交付协议：当任务涉及生成超长单文件交付物（>300行HTML/离线手册/长篇报告/带Base64嵌图或SVG图解）、多章节内容编译、批量素材抓取与压缩处理，或预计耗时较长、存在服务端超时/会话中断/上下文压缩风险时自动启用。强制执行项目内早落盘、单模块串行分块写入、检查点契约、确定性脚本拼装与自动核验清理。简单问答、局部小改或单次短脚本不启用。"
 metadata:
   display_name: "长任务防超时与断点续传交付协议"
   author: "Albert73277"
