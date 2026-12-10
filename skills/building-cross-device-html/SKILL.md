@@ -225,7 +225,7 @@ A lightbox wired only with `img.addEventListener('click', ...)` silently dies in
    - `body { overflow-x: clip }`, `-webkit-backdrop-filter` paired with `backdrop-filter`, `100dvh` paired with `100vh`.
    - Zero CSS `filter: drop-shadow` on SVG `.comp-group`; `@media print` hides `.scroll-hint` and resets `overflow: visible`.
    - Every zoomable image is wrapped exactly once: `class="photo-zoom"` count == zoomable image count == `class="zoom-exit"` count; ids unique.
-2. **Real browser matrix (`desktop`, `768×1024`, `412×915`, `375×812`, `360×740`):**
+2. **Real browser matrix (`desktop`, `768×1024`, `412×915`, `375×812`, `360×740`) — use the built-in `browser` subagent in Antigravity:**
    - Zero console errors (`console.error === 0`).
    - `document.documentElement.scrollWidth <= window.innerWidth` at every viewport (all horizontal overflow strictly inside `.diagram-scroll` / `.table-wrap`).
    - All `<img>` satisfy `complete && naturalWidth > 0`.

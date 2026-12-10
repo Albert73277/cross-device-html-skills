@@ -1,0 +1,17 @@
+{
+  "name": "cross-device-html-skills",
+  "displayName": "Cross-Device HTML Skills",
+  "description": "Two battle-tested Antigravity skills for long, single-file offline HTML deliverables: cross-device compatibility fixes (iPadOS Safari / Quick Look / iOS / Android / A4 print) and resilient chunked generation.",
+  "version": "1.0.0",
+  "author": {
+    "name": "Albert73277",
+    "url": "https://github.com/Albert73277"
+  },
+  "homepage": "https://github.com/Albert73277/cross-device-html-skills/tree/antigravity",
+  "repository": "https://github.com/Albert73277/cross-device-html-skills",
+  "suggestedPrompts": [
+    "Build an offline single-file HTML handbook that works on iPad Quick Look and prints cleanly to A4.",
+    "Fix photo zoom and clipped dropdowns on iPad/mobile in this standalone HTML file.",
+    "Generate a long illustrated HTML report using resilient chunked delivery."
+  ]
+}
