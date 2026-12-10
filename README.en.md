@@ -5,6 +5,12 @@
 
 English | [简体中文](README.md)
 
+> **Choose Your Edition / Branch:**
+> | Branch | Target Platform | Author | Direct Download |
+> |---|---|---|---|
+> | **[`main`](https://github.com/Albert73277/cross-device-html-skills/tree/main)** *(current)* | **Claude Code** (`.claude-plugin/` marketplace & plugin) | Albert73277 | [Download Claude Code ZIP](https://github.com/Albert73277/cross-device-html-skills/archive/refs/heads/main.zip) |
+> | **[`antigravity`](https://github.com/Albert73277/cross-device-html-skills/tree/antigravity)** | **Google Antigravity** (root `plugin.json`, native tools & `browser` subagent) | Albert73277 | [Download Antigravity ZIP](https://github.com/Albert73277/cross-device-html-skills/archive/refs/heads/antigravity.zip) |
+
 Two battle-tested **Claude Code / Agent Skills** packages for one of the hardest delivery combinations: **long documents + single-file offline HTML that must work across devices**.
 
 | Skill | What it fixes |

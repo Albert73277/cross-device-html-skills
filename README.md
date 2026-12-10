@@ -5,6 +5,12 @@
 
 [English](README.en.md) | 简体中文
 
+> **版本与分支导航（请按你的客户端选择对应分支）：**
+> | 分支 | 适用平台 | 署名 | 快速下载 / 安装 |
+> |---|---|---|---|
+> | **[`main`](https://github.com/Albert73277/cross-device-html-skills/tree/main)** *(当前分支)* | **Claude Code**（含 `.claude-plugin/` 插件市场清单） | Albert73277 | [下载 Claude Code 版 ZIP](https://github.com/Albert73277/cross-device-html-skills/archive/refs/heads/main.zip) |
+> | **[`antigravity`](https://github.com/Albert73277/cross-device-html-skills/tree/antigravity)** | **Google Antigravity**（含 `plugin.json`、原生工具与 `browser` subagent 适配） | Albert73277 | [下载 Antigravity 版 ZIP](https://github.com/Albert73277/cross-device-html-skills/archive/refs/heads/antigravity.zip) |
+
 两个面向 **Claude Code / Agent Skills** 的实战技能包，专门解决「长文档 + 跨设备离线 HTML」交付中最高频的两类失败：
 
 | Skill | 解决的问题 |
