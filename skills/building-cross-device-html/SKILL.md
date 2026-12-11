@@ -38,6 +38,9 @@ Single-file offline HTML handbooks fail in predictable ways across four targets 
 | Lightbox / `.to-top` clipped by bars or notch | `100vh` ignores dynamic toolbars; missing `viewport-fit=cover` & safe-area | Add `viewport-fit=cover`, `height: 100vh; height: 100dvh; overscroll-behavior: contain;`, `env(safe-area-inset-*)` |
 | Closing Lightbox jumps scroll position | `el.focus()` scrolls page to refocused trigger | Always call `el.focus({ preventScroll: true })` |
 | Buttons stay highlighted after touch tap | Unscoped `:hover` sticks on touch devices | Wrap hover rules in `@media (hover: hover) and (pointer: fine)`; add `-webkit-appearance: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent` |
+| Interactive SVG nodes dead / detail panel blank in Quick Look or iPad touch | Detail pane populated only by JS; `<g>` misses iOS touch tap or `e.target.closest` throws on SVG `#text` node | Wrap `<svg>` in `.svg-stage` (`position: relative`) with percentage `<label class="svg-hit" for="nd-<id>">` overlays (`z-index` higher on inner badges than outer containers); put hidden `.nd-radio` inputs before `.canvas-card` & `.detail-card-pane`; pre-render `.nojs-cards` toggled via `:checked ~` and gate JS vs. no-JS with `html.js-ready` |
+| Portrait photos cropped inside `aspect-ratio` containers | `height: 100%` inside `aspect-ratio` (without explicit `height`) resolves to `auto` in Flex/Grid and clips vertical images; in iPad WebKit `<button>` or flex scroll containers, `aspect-ratio` on `<img>` can collapse to `0px` | Use intrinsic ratio boxes (`position: relative; width: 100%; height: 0; padding: 56.25% 0 0 0; overflow: hidden;`) with inner `img` / `.photo-zoom` set to `position: absolute; inset: 0; width: 100%; height: 100%;` and `.is-portrait img { object-fit: contain; object-position: center top; }`. Never omit `.still-strip` or secondary galleries from `.nojs-cards` |
+| Split panel clips on `1024×768` or wrong layout on iPad portrait; `.to-top` override ignored | Width-only breakpoints ignore tablet orientation; wrapped 2-row topbars exceed `100dvh - 84px`; `@media` hide rules placed before base rules lose cascade; missing `min-height: 0` breaks Safari flex scroll | Drive side-by-side vs. stacked via `@media (min-width: 721px) and (orientation: landscape)` vs. `@media (orientation: portrait), (max-width: 720px)`; subtract wrapped topbar height (`112px` for `721–1159px`); add `min-height: 0` on Grid/Flex panels; place `@media` overrides **after** base rules |
 | Print clips tables/SVGs or shows UI | Scroll wrappers clip print; `.scroll-hint` / controls visible | In `@media print`: hide `.topbar,.lightbox,.to-top,.scroll-hint,.ctrl-btn`; reset `.diagram-scroll,.table-wrap { overflow: visible !important }` & `min-width: 0 !important`; `.comp-group { opacity: 1 !important }` |
 
 ## Core Implementation Patterns
@@ -216,6 +219,61 @@ A lightbox wired only with `img.addEventListener('click', ...)` silently dies in
 - `position: fixed` escapes an ancestor's `overflow: hidden` — but only while that ancestor has no `transform` / `filter` / `perspective`; keep hover transforms scoped to `@media (hover: hover) and (pointer: fine)`.
 - When JavaScript IS available, the existing rich lightbox stays in charge: in the click handler call `e.preventDefault()` first so the anchor never changes the hash. The `:target` path then acts purely as the no-JS fallback.
 - When generating or patching large single-file HTML, wrap images in the deterministic build/patch script (regex over `<img ... class="zoomable">` or `<figure class="plate...">`), with an assertion that wrapped count equals image count.
+- Inside `aspect-ratio` containers (e.g. `.ql-frame { position: relative; aspect-ratio: 16 / 9; overflow: hidden; }`), anchor `.photo-zoom` with `position: absolute; inset: 0;` rather than `height: 100%` alone so vertical portraits with `object-fit: contain; object-position: center top;` never crop.
+
+### 6. Dual-Mode Interactive Diagrams & Orientation Split (iPad Touch + Zero-JS Quick Look)
+
+When a dashboard pairs an interactive SVG diagram with a detail panel, JS-only `<g>` listeners fail silently in iPadOS Quick Look and can miss touch taps or throw `e.target.closest is not a function` on SVG `#text` nodes in WebKit:
+
+```html
+<section id="panel-main" class="split-board">
+  <input class="nd-radio" type="radio" name="nd-main" id="nd-a" value="a" checked>
+  <input class="nd-radio" type="radio" name="nd-main" id="nd-b" value="b">
+  <div class="canvas-card">
+    <div class="diagram-scroll">
+      <div class="svg-stage">
+        <svg viewBox="0 0 880 560">...</svg>
+        <label class="svg-hit" for="nd-a" data-node="a" style="left:2.7%;top:3.5%;width:94.5%;height:17.1%;z-index:2;"></label>
+        <label class="svg-hit" for="nd-b" data-node="b" style="left:4.8%;top:37.5%;width:28.8%;height:9.6%;z-index:4;"></label>
+      </div>
+    </div>
+  </div>
+  <aside class="detail-card-pane">
+    <div class="bc-bar js-only">...</div>
+    <div id="body-main" class="detail-scroll detail-scroll-js"></div>
+    <div class="detail-scroll nojs-cards">
+      <article id="card-a" class="nojs-card">...</article>
+      <article id="card-b" class="nojs-card">...</article>
+    </div>
+  </aside>
+</section>
+```
+
+```css
+.svg-stage { position: relative; width: 100%; }
+.svg-hit { position: absolute; display: block; cursor: pointer; touch-action: manipulation; }
+html.js-ready .nojs-cards { display: none !important; }
+html:not(.js-ready) .js-only, html:not(.js-ready) .detail-scroll-js { display: none !important; }
+.nojs-card { display: none; }
+#nd-a:checked ~ .detail-card-pane #card-a,
+#nd-b:checked ~ .detail-card-pane #card-b { display: block; }
+
+@media (min-width: 721px) and (orientation: landscape) {
+  .split-board { grid-template-columns: minmax(0, 1.35fr) minmax(300px, 1fr); height: calc(100vh - 112px); height: calc(100dvh - 112px); }
+  .canvas-card, .detail-card-pane { height: 100%; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
+  .detail-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  .to-top { display: none !important; }
+}
+@media (orientation: portrait), (max-width: 720px) {
+  .split-board { grid-template-columns: 1fr !important; height: auto !important; overflow: visible !important; }
+  .canvas-card, .detail-card-pane { height: auto !important; overflow: visible !important; }
+  .detail-scroll { overflow-y: visible !important; }
+  .to-top { display: inline-flex !important; }
+}
+```
+
+- Set `document.documentElement.classList.add("js-ready")` at script init; climb `while (el && el.nodeType !== 1) el = el.parentNode;` in JS event handlers before calling `.closest()` or `.getAttribute()`.
+- Always place `@media` overrides **after** base rules (e.g., `.to-top { display: none }` after `.to-top { display: inline-flex }`).
 
 ## Verification Checklist (Mandatory Before Finishing)
 
@@ -225,9 +283,10 @@ A lightbox wired only with `img.addEventListener('click', ...)` silently dies in
    - `body { overflow-x: clip }`, `-webkit-backdrop-filter` paired with `backdrop-filter`, `100dvh` paired with `100vh`.
    - Zero CSS `filter: drop-shadow` on SVG `.comp-group`; `@media print` hides `.scroll-hint` and resets `overflow: visible`.
    - Every zoomable image is wrapped exactly once: `class="photo-zoom"` count == zoomable image count == `class="zoom-exit"` count; ids unique.
-2. **Real browser matrix (`desktop`, `768×1024`, `412×915`, `375×812`, `360×740`):**
+2. **Real browser matrix (`desktop`, `1024×768` landscape, `768×1024` portrait, `412×915`, `375×812`, `360×740`) — use the built-in `browser` subagent in Antigravity:**
    - Zero console errors (`console.error === 0`).
    - `document.documentElement.scrollWidth <= window.innerWidth` at every viewport (all horizontal overflow strictly inside `.diagram-scroll` / `.table-wrap`).
    - All `<img>` satisfy `complete && naturalWidth > 0`.
-   - Interactive checks: TOC `<details>` opens cleanly inside viewport; radio SVG controls change `opacity`; lightbox opens/closes and restores focus without scroll jump; clicking `#top` / `.to-top` scrolls to `scrollY === 0`.
+   - Orientation split: `1024×768` & `1440×900` render left-right side-by-side without clipping wrapped topbars; `768×1024` & `375×812` render top-bottom stacked cleanly.
+   - Interactive checks (both JS-enabled and a `<script>`-stripped Zero-JS copy): TOC `<details>` opens cleanly; `.svg-hit` labels & radio SVG controls switch detail cards and `opacity`; lightbox opens/closes and restores focus without scroll jump; clicking `#top` / `.to-top` scrolls to `scrollY === 0`.
    - Photo zoom, both paths: with JS, tapping a photo opens the lightbox and `location.hash` stays empty; without JS (or by navigating to `#zfig-N` directly), the same image becomes `position: fixed` covering the viewport, `×` is visible and returns the page to the same scroll offset. Test one image from each container type (fixed-aspect `.photo-frame`, `contain-*`, `.card-thumb-frame`, plain `<figure>`).
