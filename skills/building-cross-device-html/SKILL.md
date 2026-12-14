@@ -4,7 +4,7 @@ description: "Use when creating, refactoring, or auditing standalone single-file
 metadata:
   display_name: "跨设备单文件 HTML 构建"
   author: "Albert73277"
-  version: "1.0.0"
+  version: "1.1.0"
   license: "MIT"
 ---
 
@@ -29,12 +29,12 @@ Single-file offline HTML handbooks fail in predictable ways across four targets 
 | Target / Symptom | Root Cause | Required Fix |
 |---|---|---|
 | `#top` link does nothing when scrolled down | `id="top"` placed on `position: sticky` `.topbar` (already at viewport `y=0`) | Put non-sticky `<div id="top" class="top-anchor"></div>` at start of `<body>` + JS `scrollToTopSmooth` |
-| Sticky `.topbar` stops sticking | `body { overflow-x: hidden }` forces `overflow-y: auto` scrollport | Use `body { overflow-x: clip; }` and `html { -webkit-text-size-adjust: 100%; }` |
+| Sticky `.topbar` stops sticking / Quick Look zooms out whole page | `body { overflow-x: hidden }` breaks sticky; without `html { overflow-x: clip }`, any wide child triggers iOS Quick Look WKWebView viewport shrink-to-fit (page squeezed to left ~68% with blank right strip) | Use `html, body { overflow-x: clip; }`, `html { -webkit-text-size-adjust: 100%; }`, and `.page { overflow-x: clip; }` (`@media screen`, preserving `overflow-y: visible`) |
 | Mobile TOC dropdown clips off left edge | `backdrop-filter` on `.topbar` creates a containing block; `.toc-drawer` is `position: relative` | Put `position: relative` on `.topbar-inner`; on `<=680px` set `.toc-drawer { position: static }` + `.toc-sheet { left: 10px; right: 10px; width: auto }` |
 | TOC / Lightbox dead in iPadOS Quick Look | JS is stripped/disabled in Quick Look WebView | Use native `<details>`/`<summary>` for TOC; use hidden `<input type="radio" class="comp-radio">` + `<label>` + pure-CSS `:checked ~` for SVG toggles |
 | Tapping a photo does nothing on iPad (works on desktop) | Zoom is JS-only; Files Quick Look renders with JS disabled, so taps never reach the lightbox handler | Wrap every zoomable `<img>` in `<a class="photo-zoom" href="#zfig-N">` + zero-size `#zback-N` anchor + `.zoom-exit` sibling; promote the SAME img with `.photo-zoom:target > img { position: fixed; ... }`; JS handler calls `e.preventDefault()` so the lightbox still wins when JS exists |
 | WebKit stalls or clips SVG `<g>` glow | CSS `filter: drop-shadow(...)` / `transition: filter` on SVG `<g>` | Force `filter: none !important`; animate `opacity` only (`transition: opacity 0.2s ease`) |
-| SVG diagram unreadable on 360px phone | `width: 100%` crushes `760px+` `viewBox` to `<5px` text | Wrap SVG in `.diagram-scroll` (`overflow-x: auto`); set `min-width: 540px–560px` on `<=680px` + mobile `.scroll-hint` |
+| SVG diagram unreadable, blows out Grid column, or compact SVG gets blown up 2× on 360px phone | `width: 100%` crushes `760px+` `viewBox`; CSS Grid `1fr` / Flex items default to `min-width: auto`, so `.diagram-scroll` expands the parent Grid cell past `100vw`; blanket `min-width: 540px` also doubles narrow dual-column SVGs (`viewBox` ≤ `420`) | Wrap SVG in `.diagram-scroll` (`width: 100%; max-width: 100%; min-width: 0; overflow-x: auto`); set `min-width: 0` on **all** Grid/Flex children containing scroll wrappers (`.cols > *, .map-dual > *`) or use `minmax(0, 1fr)`; scope `min-width: 540px–560px` away from narrow SVGs (`.diagram-scroll.is-compact svg, .map-dual .diagram-scroll svg { min-width: 0 }`) + hide their `.scroll-hint` |
 | Lightbox / `.to-top` clipped by bars or notch | `100vh` ignores dynamic toolbars; missing `viewport-fit=cover` & safe-area | Add `viewport-fit=cover`, `height: 100vh; height: 100dvh; overscroll-behavior: contain;`, `env(safe-area-inset-*)` |
 | Closing Lightbox jumps scroll position | `el.focus()` scrolls page to refocused trigger | Always call `el.focus({ preventScroll: true })` |
 | Buttons stay highlighted after touch tap | Unscoped `:hover` sticks on touch devices | Wrap hover rules in `@media (hover: hover) and (pointer: fine)`; add `-webkit-appearance: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent` |
@@ -71,7 +71,7 @@ Single-file offline HTML handbooks fail in predictable ways across four targets 
 ```
 
 ```css
-html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; overflow-x: clip; }
 body { overflow-x: clip; }
 .top-anchor { position: relative; width: 0; height: 0; overflow: hidden; }
 section, .chapter { scroll-margin-top: 66px; }
@@ -131,7 +131,9 @@ In JS `change` listener, sync both `g.style.opacity = active ? '1' : '0.16'` and
 
 ```css
 .scroll-hint { display: none; font-size: 11.5px; text-align: right; margin: 0 0 6px; }
-.diagram-scroll, .table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+/* Every Grid/Flex parent containing .diagram-scroll or .table-wrap MUST let tracks shrink below content width */
+.cols > *, .cols-even > *, .map-dual > * { min-width: 0; }
+.diagram-scroll, .table-wrap { width: 100%; max-width: 100%; min-width: 0; overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .diagram-svg { display: block; width: 100%; height: auto; }
 button, .ctrl-btn, .tb-btn, .toc-drawer > summary {
   -webkit-appearance: none; appearance: none;
@@ -156,6 +158,9 @@ button, .ctrl-btn, .tb-btn, .toc-drawer > summary {
 @media (max-width: 680px) {
   .scroll-hint { display: block; }
   .diagram-scroll .diagram-svg { min-width: 540px; }
+  /* Never force 540px+ width on compact/dual-column SVGs (viewBox <= 420) */
+  .diagram-scroll.is-compact .diagram-svg, .map-dual .diagram-scroll .diagram-svg { min-width: 0; }
+  .diagram-scroll.is-compact ~ .scroll-hint, .map-dual .scroll-hint { display: none; }
   .table-wrap .wide-table { min-width: 580px; }
   .ctrl-btn, .toc-drawer > summary, .toc-sheet a { min-height: 38px; }
 }
@@ -280,12 +285,12 @@ html:not(.js-ready) .js-only, html:not(.js-ready) .detail-scroll-js { display: n
 1. **Static assertions (in build/patch script):**
    - Zero `http://` or `https://` URLs in `src`/`href`/head.
    - `<meta name="viewport" ... viewport-fit=cover>` present; `.top-anchor` present, no duplicate `id="top"`, and `id="top"` NOT on sticky `.topbar`.
-   - `body { overflow-x: clip }`, `-webkit-backdrop-filter` paired with `backdrop-filter`, `100dvh` paired with `100vh`.
+   - `html, body { overflow-x: clip }`, `.page { overflow-x: clip }` on `@media screen`, Grid/Flex children `min-width: 0`, `-webkit-backdrop-filter` paired with `backdrop-filter`, `100dvh` paired with `100vh`.
    - Zero CSS `filter: drop-shadow` on SVG `.comp-group`; `@media print` hides `.scroll-hint` and resets `overflow: visible`.
    - Every zoomable image is wrapped exactly once: `class="photo-zoom"` count == zoomable image count == `class="zoom-exit"` count; ids unique.
 2. **Real browser matrix (`desktop`, `1024×768` landscape, `768×1024` portrait, `412×915`, `375×812`, `360×740`) — use the built-in `browser` subagent in Antigravity:**
    - Zero console errors (`console.error === 0`).
-   - `document.documentElement.scrollWidth <= window.innerWidth` at every viewport (all horizontal overflow strictly inside `.diagram-scroll` / `.table-wrap`).
+   - `document.documentElement.scrollWidth <= window.innerWidth` at every viewport; `.topbar` spans full viewport width (`0` empty right margin in iOS Quick Look) and no `.map-wrap` / `<svg>` / `<table>` protrudes past `.page` (all horizontal overflow strictly inside `.diagram-scroll` / `.table-wrap`, while compact `<=420px` SVGs scale naturally without `min-width: 540px`).
    - All `<img>` satisfy `complete && naturalWidth > 0`.
    - Orientation split: `1024×768` & `1440×900` render left-right side-by-side without clipping wrapped topbars; `768×1024` & `375×812` render top-bottom stacked cleanly.
    - Interactive checks (both JS-enabled and a `<script>`-stripped Zero-JS copy): TOC `<details>` opens cleanly; `.svg-hit` labels & radio SVG controls switch detail cards and `opacity`; lightbox opens/closes and restores focus without scroll jump; clicking `#top` / `.to-top` scrolls to `scrollY === 0`.
